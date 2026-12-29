@@ -335,26 +335,16 @@ impl ParsedRequest {
         //
         // Note: https://everything.curl.dev/usingcurl/proxies/env#http_proxy-in-lower-case-only
         if config.proxy.is_none() {
-            // Set HTTP proxies if request's protocol is HTTPS and they're given
-            if url.https {
-                if let Ok(proxy) =
-                    std::env::var("https_proxy").map_err(|_| std::env::var("HTTPS_PROXY"))
-                {
-                    if let Ok(proxy) = Proxy::new(proxy) {
-                        config.proxy = Some(proxy);
-                    }
-                }
-            }
-            // Set HTTP proxies if request's protocol is HTTP and they're given
-            else if let Ok(proxy) = std::env::var("http_proxy") {
-                if let Ok(proxy) = Proxy::new(proxy) {
-                    config.proxy = Some(proxy);
-                }
-            }
-            // Set any given proxies if neither of HTTP/HTTPS were given
-            else if let Ok(proxy) =
-                std::env::var("all_proxy").map_err(|_| std::env::var("ALL_PROXY"))
-            {
+            // The variable for the request's protocol, then the one for all
+            let proxy = if url.https {
+                std::env::var("https_proxy").or_else(|_| std::env::var("HTTPS_PROXY"))
+            } else {
+                std::env::var("http_proxy")
+            };
+            let proxy = proxy
+                .or_else(|_| std::env::var("all_proxy"))
+                .or_else(|_| std::env::var("ALL_PROXY"));
+            if let Ok(proxy) = proxy {
                 if let Ok(proxy) = Proxy::new(proxy) {
                     config.proxy = Some(proxy);
                 }

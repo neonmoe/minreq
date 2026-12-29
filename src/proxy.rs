@@ -68,6 +68,8 @@ impl Proxy {
         } else {
             proxy
         };
+        // "http://proxy:3128/" is a common way to write it
+        let authority = authority.trim_end_matches('/');
 
         let ((user, password), host) = if let Some((userinfo, host)) = rsplit_once(authority, "@") {
             (Proxy::parse_creds(userinfo), host)
@@ -160,5 +162,12 @@ mod tests {
         assert_eq!(proxy.password, None);
         assert_eq!(proxy.server, String::from("localhost"));
         assert_eq!(proxy.port, 1080);
+    }
+
+    #[test]
+    fn parse_proxy_with_trailing_slash() {
+        let proxy = Proxy::new("http://localhost:3128/").unwrap();
+        assert_eq!(proxy.server, String::from("localhost"));
+        assert_eq!(proxy.port, 3128);
     }
 }
